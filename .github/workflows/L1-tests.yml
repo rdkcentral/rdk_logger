@@ -1,4 +1,4 @@
-name: l1-tests
+name: L1-tests
 
 on:
   push:
@@ -15,7 +15,7 @@ env:
   RDKLOGGER_PREFIX: ${{github.workspace}}/install
 
 jobs:
-  l1-tests:
+  L1-tests:
     name: Build rdk_logger with dependecies and execute L1 tests
     runs-on: ubuntu-22.04
     strategy:
@@ -125,5 +125,5 @@ jobs:
         if: ${{ matrix.coverage == 'with-coverage' }}
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-report
+          name: artifacts-L1-rdk_logger
           path: /tmp/coverage_report   
