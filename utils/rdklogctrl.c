@@ -87,6 +87,18 @@ static int8_t validate_loglevel(const char* level)
         return -1;
 }
 
+static int copy_packet_string(char *destination, size_t destination_size,
+        const char *source)
+{
+    size_t source_length = strlen(source);
+
+    if (source_length >= destination_size)
+        return -1;
+
+    memcpy(destination, source, source_length + 1);
+    return 0;
+}
+
 int main(int argc, char *argv[])
 {
     struct sockaddr_un destAddr;
@@ -171,10 +183,15 @@ int main(int argc, char *argv[])
 
     snprintf(destAddr.sun_path, sizeof(destAddr.sun_path), "%s_%s.%ld", RDK_DYNAMIC_SOCKET_PATH_PREFIX, process_name, (long)parsed_pid);
 
-    snprintf(message.signature, RDK_DYNAMIC_LOG_SIGNATURE_LEN, "%s", RDK_DYNAMIC_LOG_SIGNATURE);
+    if (copy_packet_string((char *)message.signature, sizeof(message.signature), RDK_DYNAMIC_LOG_SIGNATURE) != 0 ||
+            copy_packet_string(message.app_name, sizeof(message.app_name), process_name) != 0 ||
+            copy_packet_string(message.component_name, sizeof(message.component_name), argv[2]) != 0)
+    {
+        fprintf(stderr, "App or module name exceeds packet field size\n");
+        close(sockfd);
+        return -1;
+    }
     message.log_level = (uint8_t)level;
-    snprintf(message.app_name, sizeof(message.app_name), "%s", process_name);
-    snprintf(message.component_name, sizeof(message.component_name), "%s", argv[2]);
 
     if ((numbytes = sendto(sockfd, (const void*) &message, sizeof(message), MSG_DONTWAIT, (struct sockaddr *)&destAddr, sizeof(destAddr))) == -1)
     {
